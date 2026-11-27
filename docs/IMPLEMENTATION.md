@@ -1,6 +1,6 @@
 # Implementation Plan & Architecture
 
-How the calculator sample will be built. The *what* and *why* live in [`GLOSSARY.md`](../GLOSSARY.md) and [`docs/adr/`](./adr/); this document is the *how*.
+How the calculator sample will be built. The _what_ and _why_ live in [`GLOSSARY.md`](../GLOSSARY.md) and [`docs/adr/`](./adr/); this document is the _how_.
 
 **Summary**: a scientific expression calculator — a React web app (TypeScript) over a UI-free core library. Core owns all domain behavior (lexing, parsing, evaluation, display rounding, memory, history) and has zero React/DOM imports. The app layer wires core to React state and `localStorage`. Everything is covered by Vitest; the UI gets component tests via React Testing Library.
 
@@ -146,18 +146,16 @@ Tests live beside the code as `*.test.ts(x)` (co-located), so every module's con
 ### 3.1 `types.ts`
 
 ```ts
-type Value = number;                    // full double precision (ADR 0001)
-type AngleUnit = "deg" | "rad";
+type Value = number; // full double precision (ADR 0001)
+type AngleUnit = 'deg' | 'rad';
 
-type EvalResult =
-  | { ok: true; value: Value }
-  | { ok: false; error: EvaluationError };
+type EvalResult = { ok: true; value: Value } | { ok: false; error: EvaluationError };
 
 interface HistoryEntry {
-  expression: string;                   // the Expression source
-  value: Value;                         // the Value it produced
-  displayValue: string;                 // its Display Value (for rendering)
-  evaluatedAt: string;                  // ISO timestamp (display only)
+  expression: string; // the Expression source
+  value: Value; // the Value it produced
+  displayValue: string; // its Display Value (for rendering)
+  evaluatedAt: string; // ISO timestamp (display only)
 }
 ```
 
@@ -165,15 +163,15 @@ interface HistoryEntry {
 
 ```ts
 type EvaluationErrorKind =
-  | "syntax"           // "2 +", "3 (", stray characters
-  | "division-by-zero" // 1 ÷ 0
-  | "out-of-domain"    // √(−1), ln(0), asin(2), tan(90°)
-  | "overflow";        // result is not finite (exp(1000))
+  | 'syntax' // "2 +", "3 (", stray characters
+  | 'division-by-zero' // 1 ÷ 0
+  | 'out-of-domain' // √(−1), ln(0), asin(2), tan(90°)
+  | 'overflow'; // result is not finite (exp(1000))
 
 interface EvaluationError {
   kind: EvaluationErrorKind;
-  message: string;     // human-readable, shown in the UI
-  position?: number;   // source offset, when known (for syntax errors)
+  message: string; // human-readable, shown in the UI
+  position?: number; // source offset, when known (for syntax errors)
 }
 ```
 
@@ -203,15 +201,15 @@ primary    := number | constant | function-call | '(' expression ')'
 
 ### 3.5 `functions.ts`
 
-| Name | Meaning | Domain errors |
-|---|---|---|
-| `sin`, `cos`, `tan` | trig, argument in **Angle Unit** | `tan` of 90° + k·180° (deg) or π/2 + k·π (rad) → `out-of-domain` |
-| `asin`, `acos`, `atan` | inverse trig, result in **Angle Unit** | `asin`/`acos` outside [−1, 1] → `out-of-domain` |
-| `sqrt` | square root | negative → `out-of-domain` |
-| `ln`, `log` | natural / base-10 log | ≤ 0 → `out-of-domain` |
-| `exp` | eˣ | non-finite result → `overflow` |
-| `abs` | absolute value | — |
-| `pi`, `e` | constants π, e | — |
+| Name                   | Meaning                                | Domain errors                                                    |
+| ---------------------- | -------------------------------------- | ---------------------------------------------------------------- |
+| `sin`, `cos`, `tan`    | trig, argument in **Angle Unit**       | `tan` of 90° + k·180° (deg) or π/2 + k·π (rad) → `out-of-domain` |
+| `asin`, `acos`, `atan` | inverse trig, result in **Angle Unit** | `asin`/`acos` outside [−1, 1] → `out-of-domain`                  |
+| `sqrt`                 | square root                            | negative → `out-of-domain`                                       |
+| `ln`, `log`            | natural / base-10 log                  | ≤ 0 → `out-of-domain`                                            |
+| `exp`                  | eˣ                                     | non-finite result → `overflow`                                   |
+| `abs`                  | absolute value                         | —                                                                |
+| `pi`, `e`              | constants π, e                         | —                                                                |
 
 Angle conversion happens only at the trig boundary (`deg → rad` on input for trig, `rad → deg` on output for inverse trig); evaluation itself is always radians internally.
 
@@ -236,9 +234,9 @@ function toDisplayValue(value: Value): string;
 ### 3.8 `memory.ts`
 
 ```ts
-type Memory = Value;                                    // the register
-function memoryAdd(m: Memory, v: Value): Memory;        // M+
-function memorySubtract(m: Memory, v: Value): Memory;   // M−
+type Memory = Value; // the register
+function memoryAdd(m: Memory, v: Value): Memory; // M+
+function memorySubtract(m: Memory, v: Value): Memory; // M−
 // MC sets the register to 0; MR is an *input* operation (see app layer).
 ```
 
@@ -261,23 +259,23 @@ Newest first; `appendEntry` evicts the oldest beyond **100 entries**. Only succe
 
 ```ts
 interface CalculatorState {
-  input: string;                  // current Expression text (transient)
+  input: string; // current Expression text (transient)
   result: { value: Value; display: string } | null;
   error: EvaluationError | null;
-  memory: Value;                  // durable
-  angleUnit: AngleUnit;           // durable
-  history: HistoryEntry[];        // durable
+  memory: Value; // durable
+  angleUnit: AngleUnit; // durable
+  history: HistoryEntry[]; // durable
 }
 
 type Action =
-  | { type: "input/set"; text: string }
-  | { type: "input/insert"; text: string }        // keypad & MR insert at cursor
-  | { type: "evaluate" }
-  | { type: "clear" }                              // Esc: input + error + result
-  | { type: "memory/clear" | "memory/add" | "memory/subtract" }
-  | { type: "angleUnit/set"; unit: AngleUnit }
-  | { type: "history/restore"; index: number }
-  | { type: "hydrate"; state: PersistedState };    // from storage on startup
+  | { type: 'input/set'; text: string }
+  | { type: 'input/insert'; text: string } // keypad & MR insert at cursor
+  | { type: 'evaluate' }
+  | { type: 'clear' } // Esc: input + error + result
+  | { type: 'memory/clear' | 'memory/add' | 'memory/subtract' }
+  | { type: 'angleUnit/set'; unit: AngleUnit }
+  | { type: 'history/restore'; index: number }
+  | { type: 'hydrate'; state: PersistedState }; // from storage on startup
 ```
 
 A single pure reducer keeps every behavior testable without React. Evaluate keeps the input text as-is (the **Expression** stays editable); only `clear` empties it.
@@ -292,11 +290,11 @@ interface PersistedState {
 }
 
 interface CalculatorStore {
-  load(): PersistedState | null;   // null → fresh calculator
+  load(): PersistedState | null; // null → fresh calculator
   save(state: PersistedState): void;
 }
 
-function localStorageStore(key = "calculadora:v1"): CalculatorStore;
+function localStorageStore(key = 'calculadora:v1'): CalculatorStore;
 ```
 
 The port is deliberately narrow: the app depends on `CalculatorStore`; `localStorage` is one adapter (tests use an in-memory one). Corrupt/unreadable storage degrades to a fresh calculator rather than crashing.
@@ -309,15 +307,15 @@ One hook owning the reducer, hydration on mount, and saving the durable slice af
 
 ## 5. UI layer
 
-| Component | Responsibility | A11y notes |
-|---|---|---|
-| `App` | composes the layout; keyboard handling (Enter → evaluate, Esc → clear) | single `<main>` landmark |
-| `ExpressionInput` | editable text field, source of truth; tracks the cursor so keypad/MR insert at the caret | `<label>`, `aria-describedby` for errors |
-| `Display` | shows the **Display Value** (or the error message) | error via `role="alert"` |
-| `Keypad` | buttons for digits, operators, functions, parens, `=`, `C` | every button has an accessible name; focus visible |
-| `MemoryControls` | `MC`, `MR`, `M+`, `M−` | reports register state via text |
-| `AngleUnitToggle` | DEG / RAD switch | `role="radiogroup"` or toggle buttons with `aria-pressed` |
-| `HistoryPanel` | lists **History Entries**; selecting one restores its **Expression** | list semantics; each entry a button |
+| Component         | Responsibility                                                                           | A11y notes                                                |
+| ----------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `App`             | composes the layout; keyboard handling (Enter → evaluate, Esc → clear)                   | single `<main>` landmark                                  |
+| `ExpressionInput` | editable text field, source of truth; tracks the cursor so keypad/MR insert at the caret | `<label>`, `aria-describedby` for errors                  |
+| `Display`         | shows the **Display Value** (or the error message)                                       | error via `role="alert"`                                  |
+| `Keypad`          | buttons for digits, operators, functions, parens, `=`, `C`                               | every button has an accessible name; focus visible        |
+| `MemoryControls`  | `MC`, `MR`, `M+`, `M−`                                                                   | reports register state via text                           |
+| `AngleUnitToggle` | DEG / RAD switch                                                                         | `role="radiogroup"` or toggle buttons with `aria-pressed` |
+| `HistoryPanel`    | lists **History Entries**; selecting one restores its **Expression**                     | list semantics; each entry a button                       |
 
 Layout is CSS grid, phone-width usable, no framework CSS. Keypad inserts ASCII characters but labels itself with math glyphs (`×`, `÷`, `−`, `√`, `π`).
 
@@ -327,17 +325,17 @@ Layout is CSS grid, phone-width usable, no framework CSS. Keypad inserts ASCII c
 
 Vitest everywhere; React Testing Library for components. No e2e, no coverage gates (Q15).
 
-| Area | File | Key cases |
-|---|---|---|
-| Lexer | `core/lexer.test.ts` | numbers/decimals/negatives, glyph tolerance (`× ÷ −`), stray chars → syntax error, `2π` → syntax error |
-| Parser | `core/parser.test.ts` | precedence (`2+3*4`), parens, right-assoc `2^3^2`, `-2^2 = -4`, unbalanced/empty → syntax + position |
-| Evaluator | `core/evaluator.test.ts` | all operators; divide-by-zero; `√(−1)`, `ln(0)`, `asin(2)`; `tan(90°)` deg and `tan(π/2)` rad; `exp(1000)` → overflow; DEG vs RAD (`sin(30)` = 0.5 vs −0.988…) |
-| Display | `core/display.test.ts` | the Q13 probes: `1/3`, `0.1+0.2`, `2^100`, `1e-15`; sign handling; zero |
-| Memory | `core/memory.test.ts` | add/subtract/clear; identity of register semantics |
-| History | `core/history.test.ts` | append order, no entry on error, 100-cap eviction, restore |
-| Reducer | `app/state.test.ts` | every action; error leaves memory/history untouched; evaluate keeps input |
-| Persistence | `app/persistence.test.ts` | round-trip; corrupt JSON → fresh state |
-| UI flows | `ui/components/*.test.tsx` | typing + Enter evaluates; keypad inserts at cursor; error shown with input preserved; history click restores; MR inserts at cursor; DEG/RAD toggle changes results; reload restores durable state (with in-memory store) |
+| Area        | File                       | Key cases                                                                                                                                                                                                                |
+| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lexer       | `core/lexer.test.ts`       | numbers/decimals/negatives, glyph tolerance (`× ÷ −`), stray chars → syntax error, `2π` → syntax error                                                                                                                   |
+| Parser      | `core/parser.test.ts`      | precedence (`2+3*4`), parens, right-assoc `2^3^2`, `-2^2 = -4`, unbalanced/empty → syntax + position                                                                                                                     |
+| Evaluator   | `core/evaluator.test.ts`   | all operators; divide-by-zero; `√(−1)`, `ln(0)`, `asin(2)`; `tan(90°)` deg and `tan(π/2)` rad; `exp(1000)` → overflow; DEG vs RAD (`sin(30)` = 0.5 vs −0.988…)                                                           |
+| Display     | `core/display.test.ts`     | the Q13 probes: `1/3`, `0.1+0.2`, `2^100`, `1e-15`; sign handling; zero                                                                                                                                                  |
+| Memory      | `core/memory.test.ts`      | add/subtract/clear; identity of register semantics                                                                                                                                                                       |
+| History     | `core/history.test.ts`     | append order, no entry on error, 100-cap eviction, restore                                                                                                                                                               |
+| Reducer     | `app/state.test.ts`        | every action; error leaves memory/history untouched; evaluate keeps input                                                                                                                                                |
+| Persistence | `app/persistence.test.ts`  | round-trip; corrupt JSON → fresh state                                                                                                                                                                                   |
+| UI flows    | `ui/components/*.test.tsx` | typing + Enter evaluates; keypad inserts at cursor; error shown with input preserved; history click restores; MR inserts at cursor; DEG/RAD toggle changes results; reload restores durable state (with in-memory store) |
 
 ---
 
@@ -345,15 +343,15 @@ Vitest everywhere; React Testing Library for components. No e2e, no coverage gat
 
 Node 18.19 / npm 9 on this machine, so the Node-18-compatible line is pinned:
 
-| Tool | Version line | Why |
-|---|---|---|
-| TypeScript | ~5.4 | — |
-| React | 18.3.x | stable, pairs cleanly with Vite 5 / RTL 14 |
-| Vite | 5.x | Vite 6/7 require Node 20+ |
-| Vitest | 2.x | Node 18 compatible; same config surface as Vite |
-| @testing-library/react | 14.x | pairs with React 18 |
-| ESLint | 8.x + `@typescript-eslint` | flat-config-free, boring |
-| Prettier | 3.x | — |
+| Tool                   | Version line               | Why                                             |
+| ---------------------- | -------------------------- | ----------------------------------------------- |
+| TypeScript             | ~5.4                       | —                                               |
+| React                  | 18.3.x                     | stable, pairs cleanly with Vite 5 / RTL 14      |
+| Vite                   | 5.x                        | Vite 6/7 require Node 20+                       |
+| Vitest                 | 2.x                        | Node 18 compatible; same config surface as Vite |
+| @testing-library/react | 14.x                       | pairs with React 18                             |
+| ESLint                 | 8.x + `@typescript-eslint` | flat-config-free, boring                        |
+| Prettier               | 3.x                        | —                                               |
 
 Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run test:watch`, `npm run lint`, `npm run format:check`.
 
@@ -361,16 +359,16 @@ Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run
 
 ## 8. Implementation order
 
-| Milestone | Deliverable | Exit criterion |
-|---|---|---|
-| **M1 — Scaffold** | Vite+TS+React+Vitest project, ESLint/Prettier, `git init`, `.gitignore`, MIT LICENSE, README stub | `npm test` and `npm run dev` run; first commit |
-| **M2 — Evaluation core** | `types`, `errors`, `lexer`, `parser`, `evaluator` (arith only) | parser/evaluator suites green |
-| **M3 — Scientific layer** | `functions` (trig/inverse/logs/exp/abs/constants), angle handling, overflow/domain errors | DEG/RAD + domain-error suites green |
-| **M4 — Display Rule** | `display` | Q13 probes green |
-| **M5 — Memory & History** | `memory`, `history` | suites green, incl. eviction and no-entry-on-error |
-| **M6 — App wiring** | `state`, `persistence`, `useCalculator` | reducer + persistence suites green |
-| **M7 — UI** | components, keyboard handling, styles | RTL flows green |
-| **M8 — Polish** | a11y baseline, responsive pass, README architecture write-up, final lint | manual check against Q18 boundary |
+| Milestone                 | Deliverable                                                                                       | Exit criterion                                     |
+| ------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| **M1 — Scaffold**         | Vite+TS+React+Vitest project, ESLint/Prettier, `git init`, `.gitignore`, MIT LICENSE, README stub | `npm test` and `npm run dev` run; first commit     |
+| **M2 — Evaluation core**  | `types`, `errors`, `lexer`, `parser`, `evaluator` (arith only)                                    | parser/evaluator suites green                      |
+| **M3 — Scientific layer** | `functions` (trig/inverse/logs/exp/abs/constants), angle handling, overflow/domain errors         | DEG/RAD + domain-error suites green                |
+| **M4 — Display Rule**     | `display`                                                                                         | Q13 probes green                                   |
+| **M5 — Memory & History** | `memory`, `history`                                                                               | suites green, incl. eviction and no-entry-on-error |
+| **M6 — App wiring**       | `state`, `persistence`, `useCalculator`                                                           | reducer + persistence suites green                 |
+| **M7 — UI**               | components, keyboard handling, styles                                                             | RTL flows green                                    |
+| **M8 — Polish**           | a11y baseline, responsive pass, README architecture write-up, final lint                          | manual check against Q18 boundary                  |
 
 Each milestone lands as at least one clean commit; core milestones (M2–M5) never import from `app/` or `ui/`.
 
