@@ -110,6 +110,8 @@ calculadora/
 ├── .gitignore
 └── src/
     ├── main.tsx                 (React entry)
+    ├── test/
+    │   └── setup.ts             (Vitest setup: RTL cleanup after each test)
     ├── core/                    ← pure domain, no React/DOM imports
     │   ├── types.ts             (Value, AngleUnit, EvalResult, …)
     │   ├── errors.ts            (EvaluationError taxonomy + constructors)
