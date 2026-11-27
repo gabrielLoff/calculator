@@ -355,7 +355,7 @@ Node 18.19 / npm 9 on this machine, so the Node-18-compatible line is pinned:
 | ESLint                 | 8.x + `@typescript-eslint` | flat-config-free, boring                        |
 | Prettier               | 3.x                        | —                                               |
 
-Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run test:watch`, `npm run lint`, `npm run format:check`.
+Scripts: `npm run dev`, `npm run build`, `npm run preview`, `npm test`, `npm run test:watch`, `npm run typecheck`, `npm run lint`, `npm run format`, `npm run format:check`.
 
 ---
 
