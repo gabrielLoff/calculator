@@ -1,12 +1,33 @@
-import type { AngleUnit, Value } from '../core';
+import { useState } from 'react';
+import {
+  evaluate,
+  toDisplayValue,
+  type AngleUnit,
+  type EvaluationError,
+  type Value,
+} from '../core';
 
-/** A slice of the calculator state from docs/IMPLEMENTATION.md §4.1. Real state and actions arrive with the evaluation work. */
-export interface CalculatorState {
-  input: string;
-  memory: Value;
-  angleUnit: AngleUnit;
-}
+/** Calculator state and controls for the shell. The full state/actions shape from
+ * docs/IMPLEMENTATION.md §4.1 lands with the state-reducer work (M6). */
+export function useCalculator() {
+  const [input, setInput] = useState('');
+  const [result, setResult] = useState<Value | null>(null);
+  const [error, setError] = useState<EvaluationError | null>(null);
+  const memory: Value = 0;
+  const angleUnit: AngleUnit = 'deg';
 
-export function useCalculator(): CalculatorState {
-  return { input: '', memory: 0, angleUnit: 'deg' };
+  const evaluateInput = () => {
+    const outcome = evaluate(input, { angleUnit });
+    if (outcome.ok) {
+      setResult(outcome.value);
+      setError(null);
+    } else {
+      setResult(null);
+      setError(outcome.error);
+    }
+  };
+
+  const displayValue = result === null ? null : toDisplayValue(result);
+
+  return { input, setInput, displayValue, error, evaluateInput, memory, angleUnit };
 }

@@ -7,14 +7,14 @@ import { Keypad } from './components/Keypad';
 import { MemoryControls } from './components/MemoryControls';
 
 export function App() {
-  const { input, memory, angleUnit } = useCalculator();
+  const { input, setInput, displayValue, evaluateInput, memory, angleUnit } = useCalculator();
 
   return (
     <main className="calculator">
       <h1>Calculator</h1>
       <AngleUnitToggle unit={angleUnit} />
-      <ExpressionInput value={input} />
-      <Display />
+      <ExpressionInput value={input} onChange={setInput} onEvaluate={evaluateInput} />
+      <Display value={displayValue} />
       <MemoryControls memory={memory} />
       <Keypad />
       <HistoryPanel />

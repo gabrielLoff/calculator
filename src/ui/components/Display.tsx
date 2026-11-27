@@ -1,7 +1,11 @@
-export function Display() {
+interface DisplayProps {
+  value: string | null;
+}
+
+export function Display({ value }: DisplayProps) {
   return (
     <section className="region" aria-label="Display">
-      <p>Display (placeholder)</p>
+      <p>{value ?? '—'}</p>
     </section>
   );
 }
