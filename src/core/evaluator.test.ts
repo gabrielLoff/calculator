@@ -37,12 +37,53 @@ describe('evaluate', () => {
     expect(evaluate('12 ÷ 2 ÷ 3', degrees)).toEqual({ ok: true, value: 2 });
   });
 
+  it('evaluates scientific functions and constants', () => {
+    expect(evaluate('sqrt(4)', degrees)).toEqual({ ok: true, value: 2 });
+    expect(evaluate('sqrt(2)', degrees)).toEqual({ ok: true, value: 1.4142135623730951 });
+    expect(evaluate('abs(−3.5)', degrees)).toEqual({ ok: true, value: 3.5 });
+    expect(evaluate('ln(1)', degrees)).toEqual({ ok: true, value: 0 });
+    expect(evaluate('log(100)', degrees)).toEqual({ ok: true, value: 2 });
+    expect(evaluate('exp(0)', degrees)).toEqual({ ok: true, value: 1 });
+    expect(evaluate('pi', degrees)).toEqual({ ok: true, value: 3.141592653589793 });
+    expect(evaluate('e', degrees)).toEqual({ ok: true, value: 2.718281828459045 });
+  });
+
+  it('evaluates power right-associatively, tighter than unary minus', () => {
+    expect(evaluate('2 ^ 3 ^ 2', degrees)).toEqual({ ok: true, value: 512 });
+    expect(evaluate('−2 ^ 2', degrees)).toEqual({ ok: true, value: -4 });
+    expect(evaluate('2 ^ -2', degrees)).toEqual({ ok: true, value: 0.25 });
+  });
+
+  it('reports domain violations as typed out-of-domain errors (ADR 0002)', () => {
+    expect(evaluate('sqrt(−1)', degrees)).toEqual({
+      ok: false,
+      error: typedError('out-of-domain'),
+    });
+    expect(evaluate('ln(0)', degrees)).toEqual({ ok: false, error: typedError('out-of-domain') });
+    expect(evaluate('log(−2)', degrees)).toEqual({ ok: false, error: typedError('out-of-domain') });
+    expect(evaluate('(−8) ^ 0.5', degrees)).toEqual({
+      ok: false,
+      error: typedError('out-of-domain'),
+    });
+    expect(evaluate('exp(1000)', degrees)).toEqual({ ok: false, error: typedError('overflow') });
+  });
+
+  it('reports unknown names as typed syntax errors', () => {
+    expect(evaluate('foo(2)', degrees)).toEqual({ ok: false, error: typedError('syntax') });
+    expect(evaluate('foo', degrees)).toEqual({ ok: false, error: typedError('syntax') });
+    expect(evaluate('pi(2)', degrees)).toEqual({ ok: false, error: typedError('syntax') });
+  });
+
   it('reports division by zero as a typed error, never ∞ (ADR 0002)', () => {
     expect(evaluate('1 ÷ 0', degrees)).toEqual({
       ok: false,
       error: typedError('division-by-zero'),
     });
     expect(evaluate('0 ÷ 0', degrees)).toEqual({
+      ok: false,
+      error: typedError('division-by-zero'),
+    });
+    expect(evaluate('0 ^ -1', degrees)).toEqual({
       ok: false,
       error: typedError('division-by-zero'),
     });

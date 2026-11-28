@@ -2,9 +2,15 @@ import { syntaxError, type EvaluationError } from './errors';
 import type { Token } from './lexer';
 import type { Value } from './types';
 
+/** A named reference in the source (function call or constant), with its position. */
+export type NameRef = { name: string; position: number };
+
 export type Expression =
   | { kind: 'number'; value: Value }
+  | ({ kind: 'constant' } & NameRef)
+  | ({ kind: 'call' } & NameRef & { argument: Expression })
   | { kind: 'negate'; operand: Expression }
+  | { kind: 'power'; left: Expression; right: Expression }
   | { kind: 'sum'; left: Expression; right: Expression }
   | { kind: 'difference'; left: Expression; right: Expression }
   | { kind: 'product'; left: Expression; right: Expression }
@@ -15,15 +21,15 @@ export type ParseResult =
 
 type BinaryKind = Extract<Expression, { left: Expression }>['kind'];
 
-/** Parses tokens into an Expression tree (docs/IMPLEMENTATION.md §3.4, without power):
+/** Parses tokens into an Expression tree (docs/IMPLEMENTATION.md §3.4):
  *
  *     expression := term (('+' | '-') term)*
  *     term       := unary (('*' | '/') unary)*
- *     unary      := '-' unary | primary
- *     primary    := number | '(' expression ')'
+ *     unary      := '-' unary | power
+ *     power      := primary ('^' unary)?        // right-associative
+ *     primary    := number | constant | function-call | '(' expression ')'
  *
- * Power (`^`) arrives with the scientific work (M3) and must bind tighter than unary minus,
- * so `-2^2` keeps evaluating to -4 per §3.4.
+ * Power binds tighter than unary minus, so `-2^2` evaluates to -4.
  */
 export function parse(tokens: Token[]): ParseResult {
   if (tokens.length === 0) {
@@ -32,6 +38,15 @@ export function parse(tokens: Token[]): ParseResult {
   let index = 0;
 
   const peek = (): Token | undefined => tokens[index];
+
+  const consumeRparen = (start: Token): EvaluationError | null => {
+    const closing = peek();
+    if (closing?.kind !== 'rparen') {
+      return syntaxError("Expected ')'", start.position);
+    }
+    index += 1;
+    return null;
+  };
 
   const parseBinaryLevel = (
     parseOperand: () => ParseResult,
@@ -76,7 +91,26 @@ export function parse(tokens: Token[]): ParseResult {
         ? { ok: true, expression: { kind: 'negate', operand: operand.expression } }
         : operand;
     }
-    return parsePrimary();
+    return parsePower();
+  };
+
+  const parsePower = (): ParseResult => {
+    const base = parsePrimary();
+    if (!base.ok) {
+      return base;
+    }
+    const token = peek();
+    if (token?.kind !== 'caret') {
+      return base;
+    }
+    index += 1;
+    const exponent = parseUnary();
+    return exponent.ok
+      ? {
+          ok: true,
+          expression: { kind: 'power', left: base.expression, right: exponent.expression },
+        }
+      : exponent;
   };
 
   const parsePrimary = (): ParseResult => {
@@ -88,18 +122,41 @@ export function parse(tokens: Token[]): ParseResult {
       index += 1;
       return { ok: true, expression: { kind: 'number', value: token.value } };
     }
+    if (token.kind === 'name') {
+      index += 1;
+      const next = peek();
+      if (next?.kind !== 'lparen') {
+        return {
+          ok: true,
+          expression: { kind: 'constant', name: token.name, position: token.position },
+        };
+      }
+      index += 1;
+      const argument = parseExpression();
+      if (!argument.ok) {
+        return argument;
+      }
+      const rparenError = consumeRparen(token);
+      return rparenError
+        ? { ok: false, error: rparenError }
+        : {
+            ok: true,
+            expression: {
+              kind: 'call',
+              name: token.name,
+              position: token.position,
+              argument: argument.expression,
+            },
+          };
+    }
     if (token.kind === 'lparen') {
       index += 1;
       const inner = parseExpression();
       if (!inner.ok) {
         return inner;
       }
-      const closing = peek();
-      if (closing?.kind !== 'rparen') {
-        return { ok: false, error: syntaxError("Expected ')'", token.position) };
-      }
-      index += 1;
-      return inner;
+      const rparenError = consumeRparen(token);
+      return rparenError ? { ok: false, error: rparenError } : inner;
     }
     return { ok: false, error: syntaxError('Expected a number', token.position) };
   };

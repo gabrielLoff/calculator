@@ -1,11 +1,13 @@
+import { divisionByZero, finiteValue, outOfDomain, overflow, syntaxError } from './errors';
+import { CONSTANTS, FUNCTIONS } from './functions';
 import { tokenize } from './lexer';
-import { parse, type Expression } from './parser';
+import { parse, type Expression, type NameRef } from './parser';
 import type { AngleUnit, EvalResult, Value } from './types';
 
 /** Evaluates Expression source to a Value or a typed Evaluation Error (ADR 0002). */
 export function evaluate(source: string, options: { angleUnit: AngleUnit }): EvalResult {
   // The Angle Unit applies to trigonometric functions (arriving with the scientific work);
-  // arithmetic does not consult it yet.
+  // the current function set does not consult it yet.
   void options;
 
   const lexed = tokenize(source);
@@ -23,6 +25,18 @@ function evalExpression(expression: Expression): EvalResult {
   switch (expression.kind) {
     case 'number':
       return finiteValue(expression.value);
+    case 'constant': {
+      const value = CONSTANTS[expression.name];
+      return value === undefined ? unknownName(expression) : finiteValue(value);
+    }
+    case 'call': {
+      const fn = FUNCTIONS[expression.name];
+      if (!fn) {
+        return unknownName(expression);
+      }
+      const argument = evalExpression(expression.argument);
+      return argument.ok ? fn(argument.value) : argument;
+    }
     case 'negate': {
       const operand = evalExpression(expression.operand);
       return operand.ok ? finiteValue(-operand.value) : operand;
@@ -42,7 +56,7 @@ function evalExpression(expression: Expression): EvalResult {
 }
 
 function applyBinary(
-  kind: 'sum' | 'difference' | 'product' | 'quotient',
+  kind: 'sum' | 'difference' | 'product' | 'quotient' | 'power',
   left: Value,
   right: Value,
 ): EvalResult {
@@ -54,16 +68,25 @@ function applyBinary(
     case 'product':
       return finiteValue(left * right);
     case 'quotient':
-      if (right === 0) {
-        return { ok: false, error: { kind: 'division-by-zero', message: 'Division by zero' } };
+      return right === 0 ? { ok: false, error: divisionByZero() } : finiteValue(left / right);
+    case 'power': {
+      const result = Math.pow(left, right);
+      if (Number.isNaN(result)) {
+        return {
+          ok: false,
+          error: outOfDomain('Power of a negative base with a non-integer exponent'),
+        };
       }
-      return finiteValue(left / right);
+      if (!Number.isFinite(result)) {
+        return left === 0 && right < 0
+          ? { ok: false, error: divisionByZero() }
+          : { ok: false, error: overflow() };
+      }
+      return { ok: true, value: result };
+    }
   }
 }
 
-/** Every Value leaving the evaluator is finite; ∞/NaN become overflow errors (ADR 0002). */
-function finiteValue(value: Value): EvalResult {
-  return Number.isFinite(value)
-    ? { ok: true, value }
-    : { ok: false, error: { kind: 'overflow', message: 'Overflow' } };
+function unknownName(ref: NameRef): EvalResult {
+  return { ok: false, error: syntaxError(`Unknown name '${ref.name}'`, ref.position) };
 }

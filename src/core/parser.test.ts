@@ -84,6 +84,48 @@ describe('parse', () => {
     });
   });
 
+  it('binds power tighter than unary minus and associates it to the right', () => {
+    expect(parseSource('2 ^ 3 ^ 2')).toEqual({
+      ok: true,
+      expression: {
+        kind: 'power',
+        left: { kind: 'number', value: 2 },
+        right: {
+          kind: 'power',
+          left: { kind: 'number', value: 3 },
+          right: { kind: 'number', value: 2 },
+        },
+      },
+    });
+    expect(parseSource('−2 ^ 2')).toEqual({
+      ok: true,
+      expression: {
+        kind: 'negate',
+        operand: {
+          kind: 'power',
+          left: { kind: 'number', value: 2 },
+          right: { kind: 'number', value: 2 },
+        },
+      },
+    });
+  });
+
+  it('parses function calls and constants', () => {
+    expect(parseSource('sqrt(2)')).toEqual({
+      ok: true,
+      expression: {
+        kind: 'call',
+        name: 'sqrt',
+        position: 0,
+        argument: { kind: 'number', value: 2 },
+      },
+    });
+    expect(parseSource('pi')).toEqual({
+      ok: true,
+      expression: { kind: 'constant', name: 'pi', position: 0 },
+    });
+  });
+
   it('reports unbalanced parentheses as syntax errors with a position', () => {
     expect(parseSource('(2 + 3')).toEqual({
       ok: false,
@@ -97,6 +139,21 @@ describe('parse', () => {
 
   it('reports empty input as a syntax error', () => {
     expect(parseSource('')).toEqual({
+      ok: false,
+      error: expect.objectContaining({ kind: 'syntax' }),
+    });
+  });
+
+  it('rejects implicit multiplication (no juxtaposition of terms)', () => {
+    expect(parseSource('2π')).toEqual({
+      ok: false,
+      error: expect.objectContaining({ kind: 'syntax' }),
+    });
+    expect(parseSource('2pi')).toEqual({
+      ok: false,
+      error: expect.objectContaining({ kind: 'syntax' }),
+    });
+    expect(parseSource('3(4+5)')).toEqual({
       ok: false,
       error: expect.objectContaining({ kind: 'syntax' }),
     });

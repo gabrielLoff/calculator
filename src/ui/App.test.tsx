@@ -53,6 +53,32 @@ describe('Evaluating an expression', () => {
 
     expect(displayText()).toBe('11');
   });
+
+  it('evaluates scientific expressions with the Display Rule', () => {
+    render(<App />);
+
+    typeExpression('sqrt(2)');
+    expect(displayText()).toBe('1.41421356237');
+
+    typeExpression('ln(e)');
+    expect(displayText()).toBe('1');
+
+    typeExpression('exp(1)');
+    expect(displayText()).toBe('2.71828182846');
+
+    typeExpression('sqrt(4) + abs(−3)');
+    expect(displayText()).toBe('5');
+  });
+
+  it('evaluates power with the recorded precedence', () => {
+    render(<App />);
+
+    typeExpression('2 ^ 3 ^ 2');
+    expect(displayText()).toBe('512');
+
+    typeExpression('−2 ^ 2');
+    expect(displayText()).toBe('-4');
+  });
 });
 
 describe('Evaluation errors', () => {

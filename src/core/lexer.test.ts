@@ -40,6 +40,26 @@ describe('tokenize', () => {
     });
   });
 
+  it('reads the power operator and identifiers', () => {
+    expect(tokenize('2 ^ 3')).toEqual({
+      ok: true,
+      tokens: [
+        { kind: 'number', value: 2, position: 0 },
+        { kind: 'caret', position: 2 },
+        { kind: 'number', value: 3, position: 4 },
+      ],
+    });
+    expect(tokenize('sqrt(2)')).toEqual({
+      ok: true,
+      tokens: [
+        { kind: 'name', name: 'sqrt', position: 0 },
+        { kind: 'lparen', position: 4 },
+        { kind: 'number', value: 2, position: 5 },
+        { kind: 'rparen', position: 6 },
+      ],
+    });
+  });
+
   it('rejects stray characters with a syntax error and position', () => {
     expect(tokenize('2 + $')).toEqual({
       ok: false,
