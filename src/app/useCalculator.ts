@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import {
+  appendEntry,
   evaluate,
   memoryAdd,
   memoryClear,
   memorySubtract,
+  restoreExpression,
   toDisplayValue,
   toInputLiteral,
   type AngleUnit,
   type EvaluationError,
+  type HistoryEntry,
   type Memory,
   type Value,
 } from '../core';
@@ -22,6 +25,7 @@ export function useCalculator() {
   const [error, setError] = useState<EvaluationError | null>(null);
   const [angleUnit, setAngleUnit] = useState<AngleUnit>('deg');
   const [memory, setMemory] = useState<Memory>(memoryClear());
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
 
   const updateInput = (text: string) => {
     setInput(text);
@@ -33,6 +37,15 @@ export function useCalculator() {
     if (outcome.ok) {
       setLastValue(outcome.value);
       setError(null);
+      // Only successful evaluations enter the History (ADR 0002).
+      setHistory((current) =>
+        appendEntry(current, {
+          expression: input,
+          value: outcome.value,
+          displayValue: toDisplayValue(outcome.value),
+          evaluatedAt: new Date().toISOString(),
+        }),
+      );
     } else {
       setError(outcome.error);
     }
@@ -50,6 +63,10 @@ export function useCalculator() {
   const subtractMemory = () => applyToMemory(memorySubtract);
   const clearMemory = () => setMemory(memoryClear());
 
+  const selectHistoryEntry = (entry: HistoryEntry) => {
+    updateInput(restoreExpression(entry));
+  };
+
   const displayValue = error !== null || lastValue === null ? null : toDisplayValue(lastValue);
 
   return {
@@ -63,6 +80,8 @@ export function useCalculator() {
     addMemory,
     subtractMemory,
     clearMemory,
+    history,
+    selectHistoryEntry,
     angleUnit,
     setAngleUnit,
   };

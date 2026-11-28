@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from './App';
 
@@ -171,6 +171,45 @@ describe('Memory', () => {
     fireEvent.click(screen.getByRole('button', { name: 'M+' }));
 
     expect(memoryText()).toBe('Memory: 5');
+  });
+});
+
+describe('History', () => {
+  function historyEntries(): HTMLElement[] {
+    return within(screen.getByRole('region', { name: 'History' })).getAllByRole('button');
+  }
+
+  it('adds History Entries newest first with their Display Values', () => {
+    render(<App />);
+
+    typeExpression('2 + 3');
+    typeExpression('7 × 8');
+
+    const entries = historyEntries();
+    expect(entries).toHaveLength(2);
+    expect(entries[0].textContent).toBe('7 × 8 = 56');
+    expect(entries[1].textContent).toBe('2 + 3 = 5');
+  });
+
+  it('restores an entry Expression to the input when selected', () => {
+    render(<App />);
+
+    typeExpression('2 + 3');
+    typeExpression('7 × 8');
+    fireEvent.change(expressionInput(), { target: { value: '9' } });
+
+    fireEvent.click(screen.getByRole('button', { name: '2 + 3 = 5' }));
+
+    expect(expressionInput().value).toBe('2 + 3');
+  });
+
+  it('adds nothing when evaluation fails (ADR 0002)', () => {
+    render(<App />);
+
+    typeExpression('2 + 3');
+    typeExpression('1 ÷ 0');
+
+    expect(historyEntries()).toHaveLength(1);
   });
 });
 

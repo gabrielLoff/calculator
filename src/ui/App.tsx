@@ -21,6 +21,8 @@ export function App() {
     addMemory,
     subtractMemory,
     clearMemory,
+    history,
+    selectHistoryEntry,
     angleUnit,
     setAngleUnit,
   } = useCalculator();
@@ -47,7 +49,7 @@ export function App() {
         onSubtract={subtractMemory}
       />
       <Keypad />
-      <HistoryPanel />
+      <HistoryPanel entries={history} onSelect={selectHistoryEntry} />
     </main>
   );
 }
