@@ -9,14 +9,22 @@ import { MemoryControls } from './components/MemoryControls';
 const ERROR_ID = 'evaluation-error';
 
 export function App() {
-  const { input, updateInput, displayValue, error, evaluateInput, memory, angleUnit } =
-    useCalculator();
+  const {
+    input,
+    updateInput,
+    displayValue,
+    error,
+    evaluateInput,
+    memory,
+    angleUnit,
+    setAngleUnit,
+  } = useCalculator();
   const errorView = error === null ? null : { id: ERROR_ID, message: error.message };
 
   return (
     <main className="calculator">
       <h1>Calculator</h1>
-      <AngleUnitToggle unit={angleUnit} />
+      <AngleUnitToggle unit={angleUnit} onChange={setAngleUnit} />
       <ExpressionInput
         value={input}
         onChange={updateInput}

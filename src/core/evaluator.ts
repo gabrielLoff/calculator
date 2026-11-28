@@ -6,10 +6,6 @@ import type { AngleUnit, EvalResult, Value } from './types';
 
 /** Evaluates Expression source to a Value or a typed Evaluation Error (ADR 0002). */
 export function evaluate(source: string, options: { angleUnit: AngleUnit }): EvalResult {
-  // The Angle Unit applies to trigonometric functions (arriving with the scientific work);
-  // the current function set does not consult it yet.
-  void options;
-
   const lexed = tokenize(source);
   if (!lexed.ok) {
     return { ok: false, error: lexed.error };
@@ -18,10 +14,10 @@ export function evaluate(source: string, options: { angleUnit: AngleUnit }): Eva
   if (!parsed.ok) {
     return { ok: false, error: parsed.error };
   }
-  return evalExpression(parsed.expression);
+  return evalExpression(parsed.expression, options.angleUnit);
 }
 
-function evalExpression(expression: Expression): EvalResult {
+function evalExpression(expression: Expression, angleUnit: AngleUnit): EvalResult {
   switch (expression.kind) {
     case 'number':
       return finiteValue(expression.value);
@@ -34,19 +30,19 @@ function evalExpression(expression: Expression): EvalResult {
       if (!fn) {
         return unknownName(expression);
       }
-      const argument = evalExpression(expression.argument);
-      return argument.ok ? fn(argument.value) : argument;
+      const argument = evalExpression(expression.argument, angleUnit);
+      return argument.ok ? fn(argument.value, angleUnit) : argument;
     }
     case 'negate': {
-      const operand = evalExpression(expression.operand);
+      const operand = evalExpression(expression.operand, angleUnit);
       return operand.ok ? finiteValue(-operand.value) : operand;
     }
     default: {
-      const left = evalExpression(expression.left);
+      const left = evalExpression(expression.left, angleUnit);
       if (!left.ok) {
         return left;
       }
-      const right = evalExpression(expression.right);
+      const right = evalExpression(expression.right, angleUnit);
       if (!right.ok) {
         return right;
       }

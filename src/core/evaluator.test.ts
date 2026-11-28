@@ -54,6 +54,53 @@ describe('evaluate', () => {
     expect(evaluate('2 ^ -2', degrees)).toEqual({ ok: true, value: 0.25 });
   });
 
+  it('evaluates trigonometry in the current Angle Unit', () => {
+    expect(evaluate('sin(30)', degrees)).toEqual({ ok: true, value: expect.closeTo(0.5, 15) });
+    expect(evaluate('sin(30)', { angleUnit: 'rad' })).toEqual({
+      ok: true,
+      value: expect.closeTo(-0.988, 2),
+    });
+    expect(evaluate('sin(pi ÷ 2)', { angleUnit: 'rad' })).toEqual({
+      ok: true,
+      value: expect.closeTo(1, 15),
+    });
+    expect(evaluate('cos(60)', degrees)).toEqual({ ok: true, value: expect.closeTo(0.5, 15) });
+    expect(evaluate('tan(45)', degrees)).toEqual({ ok: true, value: expect.closeTo(1, 15) });
+    expect(evaluate('tan(30)', degrees)).toEqual({ ok: true, value: expect.closeTo(0.577, 2) });
+    expect(evaluate('atan(1)', degrees)).toEqual({ ok: true, value: expect.closeTo(45, 12) });
+  });
+
+  it('returns inverse trig results in the current Angle Unit', () => {
+    expect(evaluate('asin(0.5)', degrees)).toEqual({ ok: true, value: expect.closeTo(30, 12) });
+    expect(evaluate('asin(0.5)', { angleUnit: 'rad' })).toEqual({
+      ok: true,
+      value: expect.closeTo(0.5235987755982988, 15),
+    });
+    expect(evaluate('acos(0)', degrees)).toEqual({ ok: true, value: expect.closeTo(90, 12) });
+    expect(evaluate('asin(sin(30))', degrees)).toEqual({ ok: true, value: expect.closeTo(30, 12) });
+    expect(evaluate('asin(sin(pi ÷ 2))', { angleUnit: 'rad' })).toEqual({
+      ok: true,
+      value: expect.closeTo(1.5707963267948966, 15),
+    });
+  });
+
+  it('reports trig domain violations as typed out-of-domain errors (ADR 0002)', () => {
+    expect(evaluate('tan(90)', degrees)).toEqual({ ok: false, error: typedError('out-of-domain') });
+    expect(evaluate('tan(270)', degrees)).toEqual({
+      ok: false,
+      error: typedError('out-of-domain'),
+    });
+    expect(evaluate('tan(pi ÷ 2)', { angleUnit: 'rad' })).toEqual({
+      ok: false,
+      error: typedError('out-of-domain'),
+    });
+    expect(evaluate('asin(2)', degrees)).toEqual({ ok: false, error: typedError('out-of-domain') });
+    expect(evaluate('acos(−2)', degrees)).toEqual({
+      ok: false,
+      error: typedError('out-of-domain'),
+    });
+  });
+
   it('reports domain violations as typed out-of-domain errors (ADR 0002)', () => {
     expect(evaluate('sqrt(−1)', degrees)).toEqual({
       ok: false,

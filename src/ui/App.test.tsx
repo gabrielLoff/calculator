@@ -79,6 +79,27 @@ describe('Evaluating an expression', () => {
     typeExpression('−2 ^ 2');
     expect(displayText()).toBe('-4');
   });
+
+  it('switches the Angle Unit through the toggle and re-evaluates accordingly', () => {
+    render(<App />);
+
+    typeExpression('sin(30)');
+    expect(displayText()).toBe('0.5');
+
+    typeExpression('asin(0.5)');
+    expect(displayText()).toBe('30');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Radians' }));
+    typeExpression('sin(30)');
+    expect(displayText()).toBe('-0.988031624093');
+
+    typeExpression('sin(pi ÷ 2)');
+    expect(displayText()).toBe('1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Degrees' }));
+    typeExpression('sin(30)');
+    expect(displayText()).toBe('0.5');
+  });
 });
 
 describe('Evaluation errors', () => {

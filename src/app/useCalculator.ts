@@ -13,8 +13,8 @@ export function useCalculator() {
   const [input, setInput] = useState('');
   const [result, setResult] = useState<Value | null>(null);
   const [error, setError] = useState<EvaluationError | null>(null);
+  const [angleUnit, setAngleUnit] = useState<AngleUnit>('deg');
   const memory: Value = 0;
-  const angleUnit: AngleUnit = 'deg';
 
   const updateInput = (text: string) => {
     setInput(text);
@@ -34,5 +34,14 @@ export function useCalculator() {
 
   const displayValue = result === null ? null : toDisplayValue(result);
 
-  return { input, updateInput, displayValue, error, evaluateInput, memory, angleUnit };
+  return {
+    input,
+    updateInput,
+    displayValue,
+    error,
+    evaluateInput,
+    memory,
+    angleUnit,
+    setAngleUnit,
+  };
 }
