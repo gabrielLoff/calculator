@@ -6,15 +6,24 @@ import { HistoryPanel } from './components/HistoryPanel';
 import { Keypad } from './components/Keypad';
 import { MemoryControls } from './components/MemoryControls';
 
+const ERROR_ID = 'evaluation-error';
+
 export function App() {
-  const { input, setInput, displayValue, evaluateInput, memory, angleUnit } = useCalculator();
+  const { input, updateInput, displayValue, error, evaluateInput, memory, angleUnit } =
+    useCalculator();
+  const errorView = error === null ? null : { id: ERROR_ID, message: error.message };
 
   return (
     <main className="calculator">
       <h1>Calculator</h1>
       <AngleUnitToggle unit={angleUnit} />
-      <ExpressionInput value={input} onChange={setInput} onEvaluate={evaluateInput} />
-      <Display value={displayValue} />
+      <ExpressionInput
+        value={input}
+        onChange={updateInput}
+        onEvaluate={evaluateInput}
+        describedBy={errorView?.id}
+      />
+      <Display value={displayValue} error={errorView} />
       <MemoryControls memory={memory} />
       <Keypad />
       <HistoryPanel />

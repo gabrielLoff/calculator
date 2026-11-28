@@ -3,9 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { App } from './App';
 
 function typeExpression(source: string) {
-  const input = screen.getByRole('textbox', { name: 'Expression' });
+  const input = expressionInput();
   fireEvent.change(input, { target: { value: source } });
   fireEvent.keyDown(input, { key: 'Enter' });
+}
+
+function expressionInput(): HTMLInputElement {
+  return screen.getByRole('textbox', { name: 'Expression' }) as HTMLInputElement;
 }
 
 function displayText(): string | null | undefined {
@@ -49,15 +53,38 @@ describe('Evaluating an expression', () => {
 
     expect(displayText()).toBe('11');
   });
+});
 
-  it('shows no bogus value when the expression is malformed', () => {
+describe('Evaluation errors', () => {
+  it('shows the typed error message and keeps the input for correction (ADR 0002)', () => {
     render(<App />);
 
-    typeExpression('2 + 3');
-    expect(displayText()).toBe('5');
+    typeExpression('1 ÷ 0');
+
+    expect(screen.getByRole('alert').textContent).toContain('Division by zero');
+    expect(expressionInput().value).toBe('1 ÷ 0');
+    expect(displayText()).not.toContain('∞');
+    expect(displayText()).not.toContain('NaN');
+  });
+
+  it('shows a syntax error message and keeps the input for correction', () => {
+    render(<App />);
 
     typeExpression('2 +');
 
-    expect(displayText()).toBe('—');
+    expect(screen.getByRole('alert').textContent).toContain('Unexpected end of expression');
+    expect(expressionInput().value).toBe('2 +');
+    expect(displayText()).not.toMatch(/\d/);
+  });
+
+  it('recedes the error as soon as the input is edited', () => {
+    render(<App />);
+
+    typeExpression('1 ÷ 0');
+    expect(screen.getByRole('alert')).toBeTruthy();
+
+    fireEvent.change(expressionInput(), { target: { value: '1 ÷ 2' } });
+
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 });

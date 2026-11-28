@@ -1,11 +1,23 @@
-interface DisplayProps {
-  value: string | null;
+interface DisplayError {
+  id: string;
+  message: string;
 }
 
-export function Display({ value }: DisplayProps) {
+interface DisplayProps {
+  value: string | null;
+  error: DisplayError | null;
+}
+
+export function Display({ value, error }: DisplayProps) {
   return (
     <section className="region" aria-label="Display">
-      <p>{value ?? '—'}</p>
+      {error === null ? (
+        <p>{value ?? '—'}</p>
+      ) : (
+        <p role="alert" id={error.id}>
+          {error.message}
+        </p>
+      )}
     </section>
   );
 }

@@ -3,6 +3,11 @@ import { evaluate } from './evaluator';
 
 const degrees = { angleUnit: 'deg' } as const;
 
+/** The typed error contract: a kind and a non-empty human-readable message (ADR 0002). */
+function typedError(kind: string) {
+  return expect.objectContaining({ kind, message: expect.stringMatching(/\S/) });
+}
+
 describe('evaluate', () => {
   it('evaluates a sum', () => {
     expect(evaluate('2 + 3', degrees)).toEqual({ ok: true, value: 5 });
@@ -35,41 +40,44 @@ describe('evaluate', () => {
   it('reports division by zero as a typed error, never ∞ (ADR 0002)', () => {
     expect(evaluate('1 ÷ 0', degrees)).toEqual({
       ok: false,
-      error: expect.objectContaining({ kind: 'division-by-zero' }),
+      error: typedError('division-by-zero'),
     });
     expect(evaluate('0 ÷ 0', degrees)).toEqual({
       ok: false,
-      error: expect.objectContaining({ kind: 'division-by-zero' }),
+      error: typedError('division-by-zero'),
     });
   });
 
   it('reports overflow as a typed error, never ∞ (ADR 0002)', () => {
     expect(evaluate(`${'1' + '0'.repeat(308)} × 10`, degrees)).toEqual({
       ok: false,
-      error: expect.objectContaining({ kind: 'overflow' }),
+      error: typedError('overflow'),
     });
     expect(evaluate('9'.repeat(400), degrees)).toEqual({
       ok: false,
-      error: expect.objectContaining({ kind: 'overflow' }),
+      error: typedError('overflow'),
     });
   });
 
   it('rejects malformed input with a typed syntax error instead of a wrong number', () => {
+    expect(evaluate('2 +', degrees)).toEqual({ ok: false, error: typedError('syntax') });
+    expect(evaluate('2 + x', degrees)).toEqual({ ok: false, error: typedError('syntax') });
+    expect(evaluate('2 3', degrees)).toEqual({ ok: false, error: typedError('syntax') });
+    expect(evaluate('2 + 3)', degrees)).toEqual({ ok: false, error: typedError('syntax') });
+  });
+
+  it('carries a position on syntax errors where one is known', () => {
+    expect(evaluate('2 + $', degrees)).toEqual({
+      ok: false,
+      error: expect.objectContaining({ kind: 'syntax', position: 4 }),
+    });
+    expect(evaluate('(2 + 3', degrees)).toEqual({
+      ok: false,
+      error: expect.objectContaining({ kind: 'syntax', position: 0 }),
+    });
     expect(evaluate('2 +', degrees)).toEqual({
       ok: false,
-      error: expect.objectContaining({ kind: 'syntax' }),
-    });
-    expect(evaluate('2 + x', degrees)).toEqual({
-      ok: false,
-      error: expect.objectContaining({ kind: 'syntax' }),
-    });
-    expect(evaluate('2 3', degrees)).toEqual({
-      ok: false,
-      error: expect.objectContaining({ kind: 'syntax' }),
-    });
-    expect(evaluate('2 + 3)', degrees)).toEqual({
-      ok: false,
-      error: expect.objectContaining({ kind: 'syntax' }),
+      error: { kind: 'syntax', message: expect.stringMatching(/\S/) },
     });
   });
 });
