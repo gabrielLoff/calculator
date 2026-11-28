@@ -1,13 +1,33 @@
-import type { Value } from '../../core';
-
 interface MemoryControlsProps {
-  memory: Value;
+  memoryDisplay: string;
+  onClear: () => void;
+  onRecall: () => void;
+  onAdd: () => void;
+  onSubtract: () => void;
 }
 
-export function MemoryControls({ memory }: MemoryControlsProps) {
+export function MemoryControls({
+  memoryDisplay,
+  onClear,
+  onRecall,
+  onAdd,
+  onSubtract,
+}: MemoryControlsProps) {
   return (
     <section className="region" aria-label="Memory">
-      <p>Memory: {memory} (placeholder)</p>
+      <p>Memory: {memoryDisplay}</p>
+      <button type="button" onClick={onClear}>
+        MC
+      </button>
+      <button type="button" onClick={onRecall}>
+        MR
+      </button>
+      <button type="button" onClick={onAdd}>
+        M+
+      </button>
+      <button type="button" onClick={onSubtract}>
+        M−
+      </button>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { toDisplayValue } from './display';
+import { toDisplayValue, toInputLiteral } from './display';
+import { evaluate } from './evaluator';
 
 describe('toDisplayValue', () => {
   it('rounds float artifacts away (ADR 0001: 0.1 + 0.2 shows 0.3)', () => {
@@ -33,5 +34,30 @@ describe('toDisplayValue', () => {
 
   it('renders zero as 0', () => {
     expect(toDisplayValue(0)).toBe('0');
+  });
+});
+
+describe('toInputLiteral', () => {
+  it('produces a plain-decimal literal at full double precision', () => {
+    expect(toInputLiteral(5)).toBe('5');
+    expect(toInputLiteral(0.1 + 0.2)).toBe('0.30000000000000004');
+    expect(toInputLiteral(1e-15)).toBe('0.000000000000001');
+  });
+
+  it('never produces exponent notation and round-trips exactly', () => {
+    for (const value of [2 ** 100, 1e-15, 1 / 3, -0.1 - 0.2, 1e21]) {
+      const literal = toInputLiteral(value);
+      expect(literal).not.toContain('e');
+      expect(Number(literal)).toBe(value);
+    }
+  });
+
+  it('round-trips through the expression grammar itself', () => {
+    for (const value of [5, 0.1 + 0.2, 2 ** 100, 1e-15, -1 / 3]) {
+      expect(evaluate(toInputLiteral(value), { angleUnit: 'deg' })).toEqual({
+        ok: true,
+        value,
+      });
+    }
   });
 });

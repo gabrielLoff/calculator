@@ -102,6 +102,78 @@ describe('Evaluating an expression', () => {
   });
 });
 
+describe('Memory', () => {
+  function memoryText(): string | null | undefined {
+    return screen.getByText(/^Memory:/).textContent;
+  }
+
+  it('adds the last evaluated Value and recalls it at the cursor (M+ / MR)', () => {
+    render(<App />);
+
+    typeExpression('2 + 3');
+    fireEvent.click(screen.getByRole('button', { name: 'M+' }));
+    expect(memoryText()).toBe('Memory: 5');
+
+    fireEvent.change(expressionInput(), { target: { value: '1 + ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'MR' }));
+    expect(expressionInput().value).toBe('1 + 5');
+
+    fireEvent.keyDown(expressionInput(), { key: 'Enter' });
+    expect(displayText()).toBe('6');
+  });
+
+  it('inserts the recall at the caret position, not just at the end', () => {
+    render(<App />);
+
+    typeExpression('2 + 3');
+    fireEvent.click(screen.getByRole('button', { name: 'M+' }));
+
+    fireEvent.change(expressionInput(), { target: { value: '7' } });
+    expressionInput().setSelectionRange(0, 0);
+    fireEvent.click(screen.getByRole('button', { name: 'MR' }));
+
+    expect(expressionInput().value).toBe('57');
+  });
+
+  it('subtracts and clears the register (M− / MC)', () => {
+    render(<App />);
+
+    typeExpression('2 + 3');
+    fireEvent.click(screen.getByRole('button', { name: 'M+' }));
+    fireEvent.click(screen.getByRole('button', { name: 'M−' }));
+    expect(memoryText()).toBe('Memory: 0');
+
+    fireEvent.click(screen.getByRole('button', { name: 'M+' }));
+    fireEvent.click(screen.getByRole('button', { name: 'MC' }));
+    expect(memoryText()).toBe('Memory: 0');
+  });
+
+  it('ignores M+ and M− without a result or while an error is showing', () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'M+' }));
+    fireEvent.click(screen.getByRole('button', { name: 'M−' }));
+    expect(memoryText()).toBe('Memory: 0');
+
+    typeExpression('1 ÷ 0');
+    fireEvent.click(screen.getByRole('button', { name: 'M+' }));
+    fireEvent.click(screen.getByRole('button', { name: 'M−' }));
+    expect(memoryText()).toBe('Memory: 0');
+  });
+
+  it('still uses the last evaluated Value once an error has receded', () => {
+    render(<App />);
+
+    typeExpression('2 + 3');
+    typeExpression('1 ÷ 0');
+    fireEvent.change(expressionInput(), { target: { value: '1' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'M+' }));
+
+    expect(memoryText()).toBe('Memory: 5');
+  });
+});
+
 describe('Evaluation errors', () => {
   it('shows the typed error message and keeps the input for correction (ADR 0002)', () => {
     render(<App />);

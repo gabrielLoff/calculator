@@ -31,6 +31,14 @@ export function toDisplayValue(value: Value): string {
   return precise.includes('e') ? expandExponential(precise) : trimZeros(precise);
 }
 
+/** The literal form of a Value inside an Expression (e.g. for MR): plain decimal, full double
+ * precision, never exponent notation — unlike the Display Value, it must parse back to the
+ * same Value (only −0 normalizes to 0, as in the Display Rule). */
+export function toInputLiteral(value: Value): string {
+  const shortest = String(value);
+  return shortest.includes('e') ? expandExponential(shortest) : shortest;
+}
+
 function trimZeros(numerical: string): string {
   return numerical.includes('.') ? numerical.replace(/0+$/, '').replace(/\.$/, '') : numerical;
 }
