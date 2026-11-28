@@ -42,6 +42,14 @@ describe('Evaluating an expression', () => {
     expect(displayText()).toBe('0.3');
   });
 
+  it('evaluates a complex expression with precedence, parentheses, and glyphs', () => {
+    render(<App />);
+
+    typeExpression('2 + 3 × (4 − 1)');
+
+    expect(displayText()).toBe('11');
+  });
+
   it('shows no bogus value when the expression is malformed', () => {
     render(<App />);
 
